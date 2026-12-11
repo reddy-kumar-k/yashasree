@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Something Special</title>
+<meta name="claude:search" content="A password-protected birthday countdown page. After entering a date-format password it shows a live countdown to midnight on 28 December 2026 using the device clock, then plays a fireworks countdown video in the last 10 seconds followed by a second surprise video.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0b0812;--fg:#fff5e0;--gold:#f5c14b;--card:#1a1426;--err:#ff6b6b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(circle at 50% 20%,#2a1b46,var(--bg) 70%);color:var(--fg);font-family:Georgia,'Times New Roman',serif;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.screen{display:none;padding:24px;width:100%;max-width:460px}
+.screen.on{display:block}
+h1{font-size:1.6rem;color:var(--gold);margin:0 0 8px}
+p{opacity:.8;margin:0 0 20px}
+input{width:100%;font-size:1.6rem;letter-spacing:.35em;text-align:center;padding:14px;border-radius:12px;border:2px solid var(--gold);background:var(--card);color:var(--fg);outline:none}
+button{margin-top:16px;font-size:1.1rem;padding:12px 32px;border-radius:999px;border:0;background:var(--gold);color:#2a1b00;font-weight:bold;cursor:pointer}
+#err{color:var(--err);min-height:1.4em;margin-top:10px}
+.shake{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.box{background:var(--card);border:1px solid #3a2d52;border-radius:14px;padding:14px 4px}
+.box b{display:block;font-size:2rem;color:var(--gold);font-variant-numeric:tabular-nums}
+.box span{font-size:.75rem;opacity:.7;text-transform:uppercase;letter-spacing:.1em}
+#stage{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:5}
+#stage.on{display:flex}
+video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;display:none;background:#000}
+video.on{display:block}
+</style>
+</head>
+<body>
+<div id="lock" class="screen on">
+  <h1>Enter the password</h1>
+  <p>Format: DDMMYYYY</p>
+  <input id="pw" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••••••">
+  <div id="err"></div>
+  <button id="go">Enter</button>
+</div>
+<div id="count" class="screen">
+  <h1>Counting down…</h1>
+  <p id="sub">to 12:00 AM, 28 December 2026</p>
+  <div class="grid">
+    <div class="box"><b id="d">0</b><span>days</span></div>
+    <div class="box"><b id="h">0</b><span>hours</span></div>
+    <div class="box"><b id="m">0</b><span>mins</span></div>
+    <div class="box"><b id="s">0</b><span>secs</span></div>
+  </div>
+  <button id="skip">⏭ Skip to last 10 seconds</button>
+</div>
+<div id="stage">
+  <video id="v1" playsinline preload="auto" src="video1.mp4"></video>
+  <video id="v2" playsinline preload="auto" src="video2.mp4"></video>
+</div>
+<script>
+(function(){
+  var PASS="28122008";
+  var target=new Date(2026,11,28,0,0,0).getTime();
+  if(location.hash==="#test"){target=Date.now()+15000;}
+  var $=function(i){return document.getElementById(i)};
+  var v1=$("v1"),v2=$("v2"),stage=$("stage"),started=false,timer=null;
+  var V1_LEN=12; // trimmed clip: countdown from "5" to Happy Birthday and fireworks
+
+  function show(id){["lock","count"].forEach(function(x){$(x).classList.toggle("on",x===id)})}
+
+  function prime(v){ // unlock playback inside the tap on mobile browsers
+    try{var p=v.play();if(p&&p.then){p.then(function(){v.pause();v.currentTime=0}).catch(function(){})}}catch(e){}
+  }
+  function unlock(){
+    var val=$("pw").value.trim();
+    if(val===PASS){
+      prime(v1);prime(v2);
+      show("count");tick();timer=setInterval(tick,200);
+    }else{
+      $("err").textContent="Wrong password. Try again.";
+      var b=$("lock");b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");
+      $("pw").value="";
+    }
+  }
+  $("go").onclick=unlock;
+  $("pw").addEventListener("keydown",function(e){if(e.key==="Enter")unlock()});
+
+  function playSeq(offset){
+    started=true;$("skip").style.display="none";stage.classList.add("on");
+    v1.classList.add("on");v2.classList.remove("on");
+    v1.onended=function(){v1.classList.remove("on");v2.classList.add("on");v2.currentTime=0;v2.play().catch(function(){})};
+    v2.onended=function(){stage.classList.remove("on");$("sub").textContent="Happy Birthday! 🎉"};
+    var go=function(){if(offset>0){try{v1.currentTime=Math.min(offset,V1_LEN-.1)}catch(e){}}v1.play().catch(function(){v1.muted=true;v2.muted=true;v1.play().catch(function(){})})};
+    go();
+  }
+  $("skip").onclick=function(){target=Date.now()+10500;$("skip").style.display="none";tick()};
+
+  function pad(n){return n<10?"0"+n:""+n}
+  function tick(){
+    var ms=target-Date.now();
+    if(ms>10000){
+      var t=Math.floor(ms/1000);
+      $("d").textContent=Math.floor(t/86400);
+      $("h").textContent=pad(Math.floor(t%86400/3600));
+      $("m").textContent=pad(Math.floor(t%3600/60));
+      $("s").textContent=pad(t%60);
+    }else if(!started){
+      $("d").textContent="0";$("h").textContent="00";$("m").textContent="00";$("s").textContent=pad(Math.max(0,Math.ceil(ms/1000)));
+      // video starts exactly 10 seconds before midnight; join in sync if opened late
+      var off=ms>0?Math.max(0,10000-ms)/1000:0;
+      if(ms<=-V1_LEN*1000){started=true;$("sub").textContent="Happy Birthday! 🎉" }
+      else playSeq(off);
+    }
+  }
+})();
+</script>
+</body>
+</html>
