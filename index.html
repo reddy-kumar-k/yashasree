@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <title>Something Special</title>
-<meta name="claude:search" content="A password-protected birthday countdown page. After entering a date-format password it shows a live countdown to midnight on 28 December 2026 using the device clock, then plays a fireworks countdown video in the last 10 seconds followed by a second surprise video.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#0b0812;--fg:#fff5e0;--gold:#f5c14b;--card:#1a1426;--err:#ff6b6b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#0b0812;--fg:#fff5e0;--gold:#f5c14b;--card:#1a1426;--err:#ff6b6b;box-sizing:border-box}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:radial-gradient(circle at 50% 20%,#2a1b46,var(--bg) 70%);color:var(--fg);font-family:Georgia,'Times New Roman',serif;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+body{background:radial-gradient(circle at 50% 20%,#2a1b46,var(--bg) 70%);color:var(--fg);font-family:Georgia,'Times New Roman',serif;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 .screen{display:none;padding:24px;width:100%;max-width:460px}
 .screen.on{display:block}
 h1{font-size:1.6rem;color:var(--gold);margin:0 0 8px}
-p{opacity:.8;margin:0 0 20px}
+p{opacity:.85;margin:0 0 20px;line-height:1.55}
 input{width:100%;font-size:1.6rem;letter-spacing:.35em;text-align:center;padding:14px;border-radius:12px;border:2px solid var(--gold);background:var(--card);color:var(--fg);outline:none}
-button{margin-top:16px;font-size:1.1rem;padding:12px 32px;border-radius:999px;border:0;background:var(--gold);color:#2a1b00;font-weight:bold;cursor:pointer}
+button{margin-top:16px;font-size:1rem;padding:11px 24px;border-radius:999px;border:0;background:var(--gold);color:#2a1b00;font-weight:bold;cursor:pointer}
+button.ghost{background:transparent;color:var(--gold);border:1.5px solid var(--gold)}
 #err{color:var(--err);min-height:1.4em;margin-top:10px}
 .shake{animation:sh .4s}
 @keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -27,6 +27,28 @@ button{margin-top:16px;font-size:1.1rem;padding:12px 32px;border-radius:999px;bo
 #stage.on{display:flex}
 video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;display:none;background:#000}
 video.on{display:block}
+
+/* Split-screen 4-slide finale */
+#final{max-width:100%;width:100%;height:100%;padding:0}
+#final.on{display:grid;grid-template-rows:48% 52%}
+.photo-half{width:100%;height:100%;overflow:hidden;background:#000;position:relative}
+.photo-half img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;transition:opacity .35s ease}
+.msg-half{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;overflow-y:auto;background:radial-gradient(circle at 50% 0%,#2a1b46,var(--bg) 75%)}
+.step-label{font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);opacity:.85;margin-bottom:8px}
+.msg-half h1{font-size:1.75rem;margin-bottom:10px}
+.msg-half p{max-width:440px;font-size:1.05rem;margin-bottom:10px}
+.sign{color:var(--gold);font-style:italic;margin-top:2px}
+.nav-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}
+.nav-row button{margin-top:0;padding:9px 20px;font-size:.95rem}
+.dots{display:flex;gap:8px;margin:0 4px}
+.dot{width:9px;height:9px;border-radius:50%;background:#4a3d66;cursor:pointer;transition:transform .2s,background .2s}
+.dot.on{background:var(--gold);transform:scale(1.2)}
+#replay{margin-top:14px;font-size:.9rem;padding:8px 18px}
+@media (min-width:768px){
+  #final.on{grid-template-rows:1fr;grid-template-columns:1fr 1fr}
+  .msg-half{padding:48px}
+  .msg-half h1{font-size:2.15rem}
+}
 </style>
 </head>
 <body>
@@ -37,6 +59,7 @@ video.on{display:block}
   <div id="err"></div>
   <button id="go">Enter</button>
 </div>
+
 <div id="count" class="screen">
   <h1>Counting down…</h1>
   <p id="sub">to 12:00 AM, 28 December 2026</p>
@@ -48,10 +71,30 @@ video.on{display:block}
   </div>
   <button id="skip">⏭ Skip to last 10 seconds</button>
 </div>
+
+<div id="final" class="screen">
+  <div class="photo-half">
+    <img id="slide-img" src="photo1.jpg" alt="Birthday memory">
+  </div>
+  <div class="msg-half">
+    <div id="step-label" class="step-label">1 / 4</div>
+    <h1 id="slide-title">Happy Birthday! 🎉</h1>
+    <p id="slide-msg"></p>
+    <p id="slide-sign" class="sign"></p>
+    <div class="nav-row">
+      <button id="prev" class="ghost">← Prev</button>
+      <div id="dots" class="dots"></div>
+      <button id="next">Next →</button>
+    </div>
+    <button id="replay" class="ghost">↻ Replay Videos</button>
+  </div>
+</div>
+
 <div id="stage">
   <video id="v1" playsinline preload="auto" src="video1.mp4"></video>
   <video id="v2" playsinline preload="auto" src="video2.mp4"></video>
 </div>
+
 <script>
 (function(){
   var PASS="28122008";
@@ -59,11 +102,70 @@ video.on{display:block}
   if(location.hash==="#test"){target=Date.now()+15000;}
   var $=function(i){return document.getElementById(i)};
   var v1=$("v1"),v2=$("v2"),stage=$("stage"),started=false,timer=null;
-  var V1_LEN=12; // trimmed clip: countdown from "5" to Happy Birthday and fireworks
+  var V1_LEN=12;
 
-  function show(id){["lock","count"].forEach(function(x){$(x).classList.toggle("on",x===id)})}
+  /* Edit your 4 photos and messages here */
+  var slides=[
+    {
+      img:"photo1.jpg",
+      title:"Happy Birthday! 🎉",
+      msg:"Wishing you a year filled with loud laughs, big wins, and unforgettable moments. Every ordinary day turns into a good story when you are around.",
+      sign:"— Here’s to your best year yet"
+    },
+    {
+      img:"photo2.jpg",
+      title:"To All Our Memories ✨",
+      msg:"From random hangouts to nonstop jokes, thank you for being the kind of friend who makes life feel lighter and way more fun.",
+      sign:"— So glad to have you in my corner"
+    },
+    {
+      img:"photo3.jpg",
+      title:"Thank You For Being You 💛",
+      msg:"You always know how to show up, listen, and turn a rough day around. I hope this year gives back all the kindness you bring to everyone else.",
+      sign:"— Truly grateful for our friendship"
+    },
+    {
+      img:"photo4.jpg",
+      title:"Cheers To What’s Next 🥂",
+      msg:"Keep dreaming big and never lose that spark. Here’s to more late-night talks, new adventures, and celebrating many more birthdays together.",
+      sign:"— Happy Birthday, my friend!"
+    }
+  ];
 
-  function prime(v){ // unlock playback inside the tap on mobile browsers
+  var idx=0;
+  var dotsEl=$("dots");
+  slides.forEach(function(_,i){
+    var d=document.createElement("span");
+    d.className="dot"+(i===0?" on":"");
+    d.onclick=function(){renderSlide(i)};
+    dotsEl.appendChild(d);
+  });
+
+  function renderSlide(i){
+    idx=(i+slides.length)%slides.length;
+    var s=slides[idx];
+    var img=$("slide-img");
+    img.style.opacity="0";
+    setTimeout(function(){
+      img.src=s.img;
+      img.onload=function(){img.style.opacity="1"};
+      img.onerror=function(){img.style.opacity="1"};
+    },120);
+    $("step-label").textContent=(idx+1)+" / "+slides.length;
+    $("slide-title").textContent=s.title;
+    $("slide-msg").textContent=s.msg;
+    $("slide-sign").textContent=s.sign;
+    var dots=dotsEl.querySelectorAll(".dot");
+    for(var k=0;k<dots.length;k++){dots[k].classList.toggle("on",k===idx)}
+  }
+  renderSlide(0);
+
+  $("prev").onclick=function(){renderSlide(idx-1)};
+  $("next").onclick=function(){renderSlide(idx+1)};
+
+  function show(id){["lock","count","final"].forEach(function(x){$(x).classList.toggle("on",x===id)})}
+
+  function prime(v){
     try{var p=v.play();if(p&&p.then){p.then(function(){v.pause();v.currentTime=0}).catch(function(){})}}catch(e){}
   }
   function unlock(){
@@ -80,15 +182,27 @@ video.on{display:block}
   $("go").onclick=unlock;
   $("pw").addEventListener("keydown",function(e){if(e.key==="Enter")unlock()});
 
+  function finish(){
+    stage.classList.remove("on");
+    v1.classList.remove("on");
+    v2.classList.remove("on");
+    renderSlide(0);
+    show("final");
+  }
+
   function playSeq(offset){
     started=true;$("skip").style.display="none";stage.classList.add("on");
     v1.classList.add("on");v2.classList.remove("on");
-    v1.onended=function(){v1.classList.remove("on");v2.classList.add("on");v2.currentTime=0;v2.play().catch(function(){})};
-    v2.onended=function(){stage.classList.remove("on");$("sub").textContent="Happy Birthday! 🎉"};
-    var go=function(){if(offset>0){try{v1.currentTime=Math.min(offset,V1_LEN-.1)}catch(e){}}v1.play().catch(function(){v1.muted=true;v2.muted=true;v1.play().catch(function(){})})};
-    go();
+    v1.onended=function(){v1.classList.remove("on");v2.classList.add("on");v2.currentTime=0;v2.play().catch(finish)};
+    v1.onerror=function(){v1.classList.remove("on");v2.classList.add("on");v2.currentTime=0;v2.play().catch(finish)};
+    v2.onended=finish;
+    v2.onerror=finish;
+    if(offset>0){try{v1.currentTime=Math.min(offset,V1_LEN-.1)}catch(e){}}
+    v1.play().catch(function(){v1.muted=true;v2.muted=true;v1.play().catch(finish)});
   }
+
   $("skip").onclick=function(){target=Date.now()+10500;$("skip").style.display="none";tick()};
+  $("replay").onclick=function(){v1.currentTime=0;v2.currentTime=0;playSeq(0)};
 
   function pad(n){return n<10?"0"+n:""+n}
   function tick(){
@@ -101,9 +215,8 @@ video.on{display:block}
       $("s").textContent=pad(t%60);
     }else if(!started){
       $("d").textContent="0";$("h").textContent="00";$("m").textContent="00";$("s").textContent=pad(Math.max(0,Math.ceil(ms/1000)));
-      // video starts exactly 10 seconds before midnight; join in sync if opened late
       var off=ms>0?Math.max(0,10000-ms)/1000:0;
-      if(ms<=-V1_LEN*1000){started=true;$("sub").textContent="Happy Birthday! 🎉" }
+      if(ms<=-V1_LEN*1000){started=true;finish();}
       else playSeq(off);
     }
   }
