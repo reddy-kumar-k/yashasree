@@ -15,6 +15,7 @@ h1{font-size:1.6rem;color:var(--gold);margin:0 0 8px}
 p{opacity:.85;margin:0 0 20px;line-height:1.55}
 input{width:100%;font-size:1.6rem;letter-spacing:.35em;text-align:center;padding:14px;border-radius:12px;border:2px solid var(--gold);background:var(--card);color:var(--fg);outline:none}
 button{margin-top:16px;font-size:1rem;padding:11px 24px;border-radius:999px;border:0;background:var(--gold);color:#2a1b00;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
 button.ghost{background:transparent;color:var(--gold);border:1.5px solid var(--gold)}
 #err{color:var(--err);min-height:1.4em;margin-top:10px}
 .shake{animation:sh .4s}
@@ -31,8 +32,11 @@ video.on{display:block}
 /* Split-screen 4-slide finale */
 #final{max-width:100%;width:100%;height:100%;padding:0}
 #final.on{display:grid;grid-template-rows:48% 52%}
-.photo-half{width:100%;height:100%;overflow:hidden;background:#000;position:relative}
-.photo-half img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;transition:opacity .35s ease}
+.photo-half{width:100%;height:100%;overflow:hidden;background:#0f0a1a;position:relative;display:flex;align-items:center;justify-content:center}
+.photo-half img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;transition:opacity .35s ease;opacity:0}
+.photo-loader{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.9rem;letter-spacing:.08em;color:var(--gold);background:#120d1f;opacity:0;pointer-events:none;transition:opacity .2s ease}
+.photo-half.loading .photo-loader{opacity:1;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
 .msg-half{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;overflow-y:auto;background:radial-gradient(circle at 50% 0%,#2a1b46,var(--bg) 75%)}
 .step-label{font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);opacity:.85;margin-bottom:8px}
 .msg-half h1{font-size:1.75rem;margin-bottom:10px}
@@ -84,8 +88,9 @@ textarea:focus{border-color:var(--gold)}
 </div>
 
 <div id="final" class="screen">
-  <div class="photo-half">
-    <img id="slide-img" src="photo1.jpg" alt="Birthday memory">
+  <div id="photo-wrap" class="photo-half loading">
+    <div class="photo-loader">Loading photo…</div>
+    <img id="slide-img" alt="Birthday memory">
   </div>
   <div class="msg-half">
     <div id="step-label" class="step-label">1 / 4</div>
@@ -127,7 +132,7 @@ textarea:focus{border-color:var(--gold)}
   var target=new Date(2026,11,28,0,0,0).getTime();
   if(location.hash==="#test"){target=Date.now()+15000;}
   var $=function(i){return document.getElementById(i)};
-  var v1=$("v1"),v2=$("v2"),stage=$("stage"),started=false,timer=null;
+  var v1=$("v1"),v2=$("v2"),stage=$("stage"),started=false,timer=null,slideTimer=null,slideToken=0;
   var V1_LEN=12;
   var FORM_ENDPOINT="https://formspree.io/f/mrpkrbya";
 
@@ -167,16 +172,22 @@ textarea:focus{border-color:var(--gold)}
     dotsEl.appendChild(d);
   });
 
+  function clearCountdown(){
+    if(timer){clearInterval(timer);timer=null;}
+  }
+
   function renderSlide(i){
     idx=(i+slides.length)%slides.length;
     var s=slides[idx];
     var img=$("slide-img");
+    var wrap=$("photo-wrap");
+    var token=++slideToken;
+
+    if(slideTimer){clearTimeout(slideTimer);slideTimer=null;}
+
+    wrap.classList.add("loading");
     img.style.opacity="0";
-    setTimeout(function(){
-      img.src=s.img;
-      img.onload=function(){img.style.opacity="1"};
-      img.onerror=function(){img.style.opacity="1"};
-    },120);
+
     $("step-label").textContent=(idx+1)+" / "+slides.length;
     $("slide-title").textContent=s.title;
     $("slide-msg").textContent=s.msg;
@@ -184,6 +195,20 @@ textarea:focus{border-color:var(--gold)}
     var dots=dotsEl.querySelectorAll(".dot");
     for(var k=0;k<dots.length;k++){dots[k].classList.toggle("on",k===idx)}
     $("next").textContent=(idx===slides.length-1)?"Heart Note →":"Next →";
+
+    function reveal(){
+      if(token!==slideToken)return;
+      wrap.classList.remove("loading");
+      img.style.opacity="1";
+    }
+
+    slideTimer=setTimeout(function(){
+      if(token!==slideToken)return;
+      img.onload=reveal;
+      img.onerror=reveal;
+      img.src=s.img;
+      if(img.complete&&img.naturalWidth>0){reveal();}
+    },80);
   }
   renderSlide(0);
 
@@ -233,7 +258,8 @@ textarea:focus{border-color:var(--gold)}
     var val=$("pw").value.trim();
     if(val===PASS){
       prime(v1);prime(v2);
-      show("count");tick();timer=setInterval(tick,200);
+      show("count");clearCountdown();tick();
+      if(!started){timer=setInterval(tick,200);}
     }else{
       $("err").textContent="Wrong password. Try again.";
       var b=$("lock");b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");
@@ -244,6 +270,7 @@ textarea:focus{border-color:var(--gold)}
   $("pw").addEventListener("keydown",function(e){if(e.key==="Enter")unlock()});
 
   function finish(){
+    clearCountdown();
     stage.classList.remove("on");
     v1.classList.remove("on");
     v2.classList.remove("on");
@@ -252,6 +279,7 @@ textarea:focus{border-color:var(--gold)}
   }
 
   function playSeq(offset){
+    clearCountdown();
     started=true;$("skip").style.display="none";stage.classList.add("on");
     v1.classList.add("on");v2.classList.remove("on");
     v1.onended=function(){v1.classList.remove("on");v2.classList.add("on");v2.currentTime=0;v2.play().catch(finish)};
