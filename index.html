@@ -43,12 +43,23 @@ video.on{display:block}
 .dots{display:flex;gap:8px;margin:0 4px}
 .dot{width:9px;height:9px;border-radius:50%;background:#4a3d66;cursor:pointer;transition:transform .2s,background .2s}
 .dot.on{background:var(--gold);transform:scale(1.2)}
-#replay{margin-top:14px;font-size:.9rem;padding:8px 18px}
+.final-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.final-actions button{margin-top:0;font-size:.9rem;padding:8px 18px}
 @media (min-width:768px){
   #final.on{grid-template-rows:1fr;grid-template-columns:1fr 1fr}
   .msg-half{padding:48px}
   .msg-half h1{font-size:2.15rem}
 }
+
+/* Private heart-to-heart page */
+#confess{max-width:540px}
+#confess h1{font-size:1.55rem;line-height:1.35;margin-bottom:12px}
+#confess .note-sub{font-size:.95rem;opacity:.78;margin-bottom:18px}
+textarea{width:100%;min-height:170px;resize:vertical;border-radius:16px;border:1.5px solid #4a3d66;background:var(--card);color:var(--fg);font-family:Georgia,'Times New Roman',serif;font-size:1rem;line-height:1.6;padding:16px;outline:none}
+textarea:focus{border-color:var(--gold)}
+.confess-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.confess-actions button{margin-top:0;font-size:.95rem;padding:10px 20px}
+#status{min-height:1.4em;margin-top:12px;font-size:.92rem;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -86,8 +97,23 @@ video.on{display:block}
       <div id="dots" class="dots"></div>
       <button id="next">Next →</button>
     </div>
-    <button id="replay" class="ghost">↻ Replay Videos</button>
+    <div class="final-actions">
+      <button id="to-confess">Open Letter Space →</button>
+      <button id="replay" class="ghost">↻ Replay Videos</button>
+    </div>
   </div>
+</div>
+
+<div id="confess" class="screen">
+  <h1>Do you have anything in your heart that hurts you and you can't share with anyone?</h1>
+  <p class="note-sub">If you want to let it out, you can send it straight to me — I'm here to listen.</p>
+  <textarea id="heart-note" placeholder="Write whatever you've been holding inside..."></textarea>
+  <div class="confess-actions">
+    <button id="send-note">Send to Me</button>
+    <button id="clear-note" class="ghost">Clear</button>
+  </div>
+  <div id="status"></div>
+  <button id="back-photos" class="ghost">← Back to 4 Photos</button>
 </div>
 
 <div id="stage">
@@ -103,8 +129,8 @@ video.on{display:block}
   var $=function(i){return document.getElementById(i)};
   var v1=$("v1"),v2=$("v2"),stage=$("stage"),started=false,timer=null;
   var V1_LEN=12;
+  var FORM_ENDPOINT="https://formspree.io/f/mrpkrbya";
 
-  /* Edit your 4 photos and messages here */
   var slides=[
     {
       img:"photo1.jpg",
@@ -157,13 +183,48 @@ video.on{display:block}
     $("slide-sign").textContent=s.sign;
     var dots=dotsEl.querySelectorAll(".dot");
     for(var k=0;k<dots.length;k++){dots[k].classList.toggle("on",k===idx)}
+    $("next").textContent=(idx===slides.length-1)?"Heart Note →":"Next →";
   }
   renderSlide(0);
 
-  $("prev").onclick=function(){renderSlide(idx-1)};
-  $("next").onclick=function(){renderSlide(idx+1)};
+  function show(id){["lock","count","final","confess"].forEach(function(x){$(x).classList.toggle("on",x===id)})}
 
-  function show(id){["lock","count","final"].forEach(function(x){$(x).classList.toggle("on",x===id)})}
+  $("prev").onclick=function(){renderSlide(idx-1)};
+  $("next").onclick=function(){
+    if(idx===slides.length-1){show("confess")}
+    else{renderSlide(idx+1)}
+  };
+  $("to-confess").onclick=function(){show("confess")};
+  $("back-photos").onclick=function(){renderSlide(slides.length-1);show("final")};
+
+  var noteEl=$("heart-note");
+  $("send-note").onclick=function(){
+    var text=noteEl.value.trim();
+    if(!text){$("status").textContent="Write something first before sending.";return;}
+    var btn=$("send-note");
+    btn.disabled=true;
+    $("status").textContent="Sending...";
+    fetch(FORM_ENDPOINT,{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify({message:text,sentAt:new Date().toLocaleString()})
+    }).then(function(res){
+      if(res.ok){
+        $("status").textContent="Sent. Thank you for trusting me. 💛";
+        noteEl.value="";
+      }else{
+        $("status").textContent="Couldn't send right now. Please try again.";
+      }
+    }).catch(function(){
+      $("status").textContent="Network error. Please check your connection.";
+    }).finally(function(){
+      btn.disabled=false;
+    });
+  };
+  $("clear-note").onclick=function(){
+    noteEl.value="";
+    $("status").textContent="Cleared.";
+  };
 
   function prime(v){
     try{var p=v.play();if(p&&p.then){p.then(function(){v.pause();v.currentTime=0}).catch(function(){})}}catch(e){}
