@@ -84,7 +84,6 @@ textarea:focus{border-color:var(--gold)}
     <div class="box"><b id="m">0</b><span>mins</span></div>
     <div class="box"><b id="s">0</b><span>secs</span></div>
   </div>
-  <button id="skip">⏭ Skip to last 10 seconds</button>
 </div>
 
 <div id="final" class="screen">
@@ -280,7 +279,7 @@ textarea:focus{border-color:var(--gold)}
 
   function playSeq(offset){
     clearCountdown();
-    started=true;$("skip").style.display="none";stage.classList.add("on");
+    started=true;stage.classList.add("on");
     v1.classList.add("on");v2.classList.remove("on");
     v1.onended=function(){v1.classList.remove("on");v2.classList.add("on");v2.currentTime=0;v2.play().catch(finish)};
     v1.onerror=function(){v1.classList.remove("on");v2.classList.add("on");v2.currentTime=0;v2.play().catch(finish)};
@@ -290,7 +289,6 @@ textarea:focus{border-color:var(--gold)}
     v1.play().catch(function(){v1.muted=true;v2.muted=true;v1.play().catch(finish)});
   }
 
-  $("skip").onclick=function(){target=Date.now()+10500;$("skip").style.display="none";tick()};
   $("replay").onclick=function(){v1.currentTime=0;v2.currentTime=0;playSeq(0)};
 
   function pad(n){return n<10?"0"+n:""+n}
